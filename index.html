@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<meta name="theme-color" content="#2468ee">
+<meta name="color-scheme" content="light">
+<title>Дія ID</title>
+<style>
+:root{color-scheme:only light!important;--blue:#2468ee;--ink:#101522;--muted:#666d79;--paper:#e9f0ff;--card-blue:#4f9cf4}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;color-scheme:light}
+body{min-height:100svh;background:#2468ee;color:#fff;overflow-x:hidden}
+button,input{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#app{width:100%;max-width:560px;min-height:100svh;margin:0 auto;padding:calc(26px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.screen{display:none;min-height:calc(100svh - 40px);flex-direction:column;animation:screenIn .34s ease both}
+.screen.active{display:flex}
+@keyframes screenIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+/* Minimal first screen */
+#startScreen{justify-content:center;align-items:center}
+.start-actions{width:min(100%,380px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.enter-button{flex:none;min-width:0;border:0;border-radius:18px;background:#fff;color:#2164e8;font-size:21px;font-weight:700;letter-spacing:.01em;width:min(100%,300px);max-width:300px;height:64px;box-shadow:0 8px 25px #124bb755;transition:transform .18s,box-shadow .18s}
+.enter-button:active{transform:scale(.97);box-shadow:0 3px 12px #124bb755}
+.start-settings{height:48px;min-width:180px;width:auto;padding:0 20px;border-radius:16px;gap:9px;font-size:16px;white-space:nowrap}
+.start-settings svg{width:18px;height:18px}
+/* Document header */
+.doc-head{margin-top:22px;padding:0 2px}
+.back-button{display:flex;align-items:center;justify-content:center;width:35px;height:35px;border:0;background:transparent;color:#fff;padding:0;margin:0 0 17px -2px}
+.back-button svg{width:31px;height:31px}
+.doc-title{font-size:34px;line-height:1.1;font-weight:400;letter-spacing:.01em;margin:0 0 2px}
+.doc-number{font-size:19px;line-height:1.25;font-weight:400;margin:0 0 7px}.doc-number .unknown{color:#fff;text-shadow:0 1px 2px #174bb855}
+.flip-scene{width:100%;perspective:1200px;}
+.id-card{width:100%;height:clamp(470px, min(65svh, 540px), 540px);position:relative;transform-style:preserve-3d;transition:transform .72s cubic-bezier(.2,.72,.2,1);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.id-card.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:25px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;color:#090f1c;box-shadow:0 6px 18px #143e9440}
+.front{padding:20px 20px 18px;background:radial-gradient(ellipse at 57% 62%,#4e9df5 0%,#69adf8 43%,#e0edff 100%)}
+.school-name{text-align:center;font-size:clamp(11px,3.1vw,16px);line-height:1.22;font-weight:500;min-height:38px;padding:4px 1px 0;text-transform:uppercase;overflow:hidden;overflow-wrap:anywhere}
+.mock-mark{position:absolute;right:13px;top:11px;font-size:8px;line-height:1;font-weight:700;letter-spacing:.06em;color:#194da8;background:#ffffffc9;border:1px solid #2865c4;border-radius:4px;padding:4px 5px;z-index:2}
+.front-main{display:grid;grid-template-columns:1.02fr .9fr;gap:16px;align-items:start;margin-top:14px}
+.portrait{width:100%;aspect-ratio: .73;max-height:208px;overflow:hidden;border-radius:17px;background:#2168ec;display:flex;align-items:center;justify-content:center}
+.portrait img{width:100%;height:100%;object-fit:cover}
+.avatar-svg{width:100%;height:100%;display:block}
+.side-data{padding-top:12px;font-size:15px;line-height:1.18;min-width:0}
+.side-label{margin:0 0 3px;font-size:15px;line-height:1.1;font-weight:400}
+.side-value{margin:0 0 14px;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.unknown{color:#303a4d}
+.ticker{position:absolute;left:0;right:0;top:65%;height:32px;overflow:hidden;background:#f4fa45;color:#0a0a0a;display:flex;align-items:center;white-space:nowrap;font-size:14px;font-weight:500}
+.ticker span{display:inline-block;padding-left:100%;animation:marquee 17s linear infinite}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.front-name{position:absolute;left:20px;right:58px;top:74%;font-size:clamp(22px,6.2vw,27px);line-height:1.14;font-weight:400;overflow-wrap:anywhere;white-space:pre-line}
+.info-button{position:absolute;right:19px;bottom:17%;width:31px;height:31px;border:0;border-radius:50%;background:#2168ed;color:#fff;font-family:Georgia,serif;font-size:23px;font-style:italic;font-weight:bold;line-height:1;display:grid;place-items:center;padding:0}
+.back{transform:rotateY(180deg);background:#2168ed;padding:0;display:block}.back-photo-full{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#6bb1fb,#2168ed)}.back-photo-full img,.back-photo-full .avatar-svg{display:block;width:100%;height:100%;object-fit:cover}.back .mock-mark{z-index:4;top:12px;right:13px}
+/* Small address panel on the reverse side; the photo remains visible above it. */
+.back-details{
+  position:absolute;z-index:3;left:0;right:0;bottom:0;
+  padding:9px 14px 11px;
+  color:#fff;
+  background:linear-gradient(180deg,rgba(13,43,99,.76),rgba(8,29,72,.91));
+  border-top:1px solid rgba(255,255,255,.3);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+.back-details-caption{
+  margin:0 0 4px;text-align:right;
+  color:rgba(255,255,255,.82);font-size:9px;line-height:1.2;
+  font-weight:700;letter-spacing:.075em;text-transform:uppercase;
+}
+.back-detail-row{
+  display:grid;grid-template-columns:82px minmax(0,1fr);
+  gap:8px;align-items:start;padding:3px 0;
+}
+.back-detail-label{font-size:10px;line-height:1.3;color:rgba(255,255,255,.76)}
+.back-detail-value{
+  min-width:0;margin:0;color:#fff;font-size:12px;line-height:1.3;
+  font-weight:600;overflow-wrap:anywhere;word-break:break-word;
+}
+.back-detail-value.unknown{color:#fff;opacity:.68}
+.back-detail-value.address{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:360px){
+  .back-details{padding:8px 11px 10px}
+  .back-detail-row{grid-template-columns:76px minmax(0,1fr);gap:7px}
+  .back-detail-value{font-size:11px}
+}
+.bottom-actions{display:flex;justify-content:center;margin-top:auto;padding-top:18px}
+.settings-button{height:48px;min-width:180px;padding:0 20px;border:0;border-radius:16px;background:#fff;color:#2164e8;font-size:16px;font-weight:700;box-shadow:0 4px 14px #154bb333;display:flex;align-items:center;justify-content:center;gap:9px}
+.settings-button svg{width:19px;height:19px;stroke:currentColor}
+/* settings bottom sheet */
+.sheet-wrap{position:fixed;inset:0;z-index:20;background:#071d4d80;display:none;align-items:flex-end;justify-content:center;padding:12px 10px calc(10px + env(safe-area-inset-bottom))}
+.sheet-wrap.open{display:flex;animation:fade .18s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{width:min(100%,520px);max-height:90svh;overflow:auto;background:#f5f7fc;color:#101522;border-radius:24px 24px 18px 18px;padding:19px 17px 16px;box-shadow:0 -8px 32px #061c4e40;animation:sheetUp .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes sheetUp{from{transform:translateY(35px)}to{transform:translateY(0)}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sheet-title{font-size:22px;font-weight:700;margin:0}
+.sheet-close{width:33px;height:33px;border:0;border-radius:50%;background:#e2e9f5;color:#253b63;font-size:22px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px 10px}
+.field{display:grid;gap:5px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:700;color:#53617a}
+.field input{width:100%;min-width:0;height:42px;border:1px solid #ced8e8;border-radius:10px;background:#fff!important;background-color:#fff!important;color:#111b30!important;-webkit-text-fill-color:#111b30!important;color-scheme:only light!important;forced-color-adjust:none;padding:0 11px;font-size:14px;outline:none;opacity:1}
+.field input:focus,.field input:active{background:#fff!important;background-color:#fff!important;color:#111b30!important;-webkit-text-fill-color:#111b30!important;border-color:#3976eb;box-shadow:0 0 0 2px #3976eb20}
+.field input[type="date"]{min-height:44px;padding:0 8px;font-size:14px;color-scheme:only light!important;touch-action:manipulation}
+.field input::placeholder{color:#9aa5b7!important;-webkit-text-fill-color:#9aa5b7!important;opacity:1}
+.field input:-webkit-autofill,.field input:-webkit-autofill:hover,.field input:-webkit-autofill:focus{background-color:#fff!important;-webkit-box-shadow:0 0 0 1000px #fff inset!important;box-shadow:0 0 0 1000px #fff inset!important;-webkit-text-fill-color:#111b30!important;color:#111b30!important}
+.field input::-webkit-calendar-picker-indicator{opacity:.75;filter:none}
+.photo-row{grid-column:1/-1;display:flex;align-items:center;gap:12px;border:1px solid #d5deed;border-radius:12px;background:#fff;padding:9px}
+.photo-preview{width:48px;height:48px;flex:none;border-radius:9px;background:#2168ed;overflow:hidden;display:grid;place-items:center;color:#fff;font-size:24px}
+.photo-preview img{width:100%;height:100%;object-fit:cover}
+.photo-label{font-size:13px;font-weight:700;color:#1a2a47}
+.photo-help{font-size:11px;color:#7b879b;margin-top:3px}
+.photo-choose{margin-left:auto;border:0;border-radius:9px;background:#e7efff;color:#2164e8;padding:9px 11px;font-size:12px;font-weight:700}
+#photoInput{display:none}
+.settings-note{font-size:11px;line-height:1.4;color:#65718a;margin:13px 1px}
+.sheet-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;margin-top:12px}
+.sheet-actions button{height:46px;border:0;border-radius:12px;font-size:14px;font-weight:700}
+.clear-button{background:#e3eaf6;color:#345071}
+.save-button{background:#2468ee;color:#fff}
+.toast{position:fixed;z-index:30;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,15px);background:#111e3b;color:#fff;border-radius:10px;padding:11px 15px;font-size:13px;opacity:0;pointer-events:none;transition:.22s;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.splash{position:fixed;inset:0;background:#2468ee;z-index:50;display:grid;place-items:center;transition:opacity .28s ease,visibility .28s}
+.splash.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.spinner{width:28px;height:28px;border:2px solid #ffffff45;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-height:720px){#app{padding-top:12px}.doc-head{margin-top:5px}.back-button{margin-bottom:8px}.doc-title{font-size:30px;margin-bottom:6px}.doc-number{margin-bottom:9px}.id-card{height:clamp(420px,57svh,480px)}.front-main{margin-top:8px}.front .portrait{max-height:185px}.ticker{top:64%}.front-name{top:73%}.bottom-actions{padding-top:10px}}
+@media(max-width:360px){#app{padding-left:10px;padding-right:10px}.front{padding-left:16px;padding-right:16px}.front-name{left:16px}.front-main{gap:11px}.side-data{font-size:14px}.side-label{font-size:14px}.side-value{font-size:15px}}
+@media(prefers-color-scheme:dark){
+  html,body{background-color:#2468ee!important;color:#fff!important;color-scheme:light!important}
+  .enter-button,.settings-button{background-color:#fff!important;color:#2164e8!important}
+  .front{background:radial-gradient(ellipse at 57% 62%,#4e9df5 0%,#69adf8 43%,#e0edff 100%)!important}
+  .back{background:#2168ed!important}
+  .sheet{background:#f5f7fc!important;color:#101522!important}
+  .field input{background:#fff!important;color:#111b30!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* APK/WebView light palette lock */
+:root, html, body {
+  color-scheme: only light !important;
+}
+html, body {
+  background-color: #2468ee !important;
+  color: #fff !important;
+}
+body { background: #2468ee !important; }
+#app, .screen { background: transparent !important; }
+.enter-button, .settings-button {
+  background: #fff !important;
+  background-color: #fff !important;
+  color: #2164e8 !important;
+}
+.face { color: #090f1c !important; }
+.front {
+  background: radial-gradient(ellipse at 57% 62%, #4e9df5 0%, #69adf8 43%, #e0edff 100%) !important;
+}
+.back { background: #2168ed !important; }
+.back-photo-full { background: linear-gradient(145deg, #6bb1fb, #2168ed) !important; }
+.ticker { background: #f4fa45 !important; color: #0a0a0a !important; }
+.info-button { background: #2168ed !important; color: #fff !important; }
+.sheet-wrap { background: #071d4d80 !important; }
+.sheet { background: #f5f7fc !important; color: #101522 !important; }
+.sheet-title { color: #101522 !important; }
+.field label { color: #53617a !important; }
+.field input,
+.field input:focus,
+.field input:active {
+  background: #fff !important;
+  background-color: #fff !important;
+  color: #111b30 !important;
+  -webkit-text-fill-color: #111b30 !important;
+  color-scheme: only light !important;
+  forced-color-adjust: none;
+}
+.field input::placeholder {
+  color: #9aa5b7 !important;
+  -webkit-text-fill-color: #9aa5b7 !important;
+  opacity: 1 !important;
+}
+.photo-row { background: #fff !important; }
+.photo-label { color: #1a2a47 !important; }
+.photo-choose { background: #e7efff !important; color: #2164e8 !important; }
+.clear-button { background: #e3eaf6 !important; color: #345071 !important; }
+.save-button { background: #2468ee !important; color: #fff !important; }
+.sheet-close { background: #e2e9f5 !important; color: #253b63 !important; }
+.toast { background: #111e3b !important; color: #fff !important; }
+.splash { background: #2468ee !important; }
+@media (prefers-color-scheme: dark) {
+  :root, html, body { color-scheme: only light !important; }
+  html, body, body, .splash { background-color: #2468ee !important; }
+  body { color: #fff !important; }
+  .enter-button, .settings-button { background: #fff !important; color: #2164e8 !important; }
+  .front { background: radial-gradient(ellipse at 57% 62%, #4e9df5 0%, #69adf8 43%, #e0edff 100%) !important; }
+  .back { background: #2168ed !important; }
+  .sheet { background: #f5f7fc !important; color: #101522 !important; }
+  .field input { background: #fff !important; color: #111b30 !important; }
+}
+
+
+
+/* Multi-account switcher and account manager */
+#startScreen{position:relative}
+.account-switcher{
+  position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  width:auto;max-width:calc(100% - 24px);min-width:148px;height:46px;padding:0 15px;
+  border:1px solid #ffffffb8;border-radius:15px;background:#fff!important;
+  color:#2164e8!important;font-size:15px;font-weight:700;
+  box-shadow:0 5px 17px #124bb733;white-space:nowrap;
+  transition:transform .18s,box-shadow .18s;
+}
+.account-switcher:active{transform:translateX(-50%) scale(.97)}
+.account-switcher-icon{width:19px;height:19px;flex:none}
+.account-switcher-label{max-width:min(58vw,230px);overflow:hidden;text-overflow:ellipsis}
+.account-switcher-chevron{width:16px;height:16px;flex:none;opacity:.8}
+.account-layer{
+  position:fixed;inset:0;z-index:45;display:none;align-items:flex-end;justify-content:center;
+  padding:12px 10px calc(10px + env(safe-area-inset-bottom));background:#071d4d80;
+}
+.account-layer.open{display:flex;animation:fade .18s ease both}
+.account-panel{
+  width:min(100%,520px);max-height:90svh;overflow:auto;
+  padding:20px 17px 16px;border-radius:24px 24px 18px 18px;
+  background:#f5f7fc!important;color:#101522!important;
+  box-shadow:0 -8px 32px #061c4e40;animation:sheetUp .28s cubic-bezier(.2,.75,.25,1) both;
+}
+.account-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+.account-panel-title{margin:0;color:#101522;font-size:23px;line-height:1.15;font-weight:700}
+.account-panel-subtitle{margin:5px 0 0;color:#718098;font-size:12px;line-height:1.35}
+.account-panel-close{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:#e2e9f5;color:#253b63;font-size:23px;line-height:1}
+.account-limit{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 11px;padding:10px 12px;border-radius:11px;background:#eaf1ff;color:#365176;font-size:12px}
+.account-limit strong{color:#2164e8;font-size:12px}
+.account-list{display:flex;flex-direction:column;gap:8px}
+.account-row{display:flex;align-items:stretch;gap:8px;min-width:0}
+.account-row .account-item{flex:1;min-width:0;width:auto}
+.delete-account-button{
+  width:48px;min-width:48px;min-height:62px;display:grid;place-items:center;
+  border:1px solid #efcccc;border-radius:13px;background:#fff1f1!important;color:#b83b3b!important;
+}
+.delete-account-button svg{width:19px;height:19px;stroke:currentColor}
+.delete-account-button:active{background:#ffe4e4!important;transform:scale(.97)}
+.account-item{
+  width:100%;min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border:1px solid #d9e2f0;border-radius:13px;
+  background:#fff!important;color:#16233a!important;text-align:left;
+}
+.account-item.active{border-color:#4b83ed;background:#f0f5ff!important;box-shadow:0 0 0 1px #4b83ed20}
+.account-item-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.account-item-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#172944;font-size:14px;font-weight:700}
+.account-item-meta{color:#7a879b;font-size:11px}
+.account-item-status{flex:none;color:#2164e8;font-size:12px;font-weight:700}
+.account-item:not(.active) .account-item-status{color:#78879d;font-size:20px;font-weight:400}
+.create-account-button{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin-top:12px;
+  border:0;border-radius:12px;background:#2468ee!important;color:#fff!important;
+  font-size:14px;font-weight:700;box-shadow:0 4px 12px #2468ee28;
+}
+.create-account-button svg{width:18px;height:18px}
+.create-account-button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+.account-footnote{margin:11px 2px 0;color:#7a879b;font-size:11px;line-height:1.4;text-align:center}
+.account-name-label{display:block;margin:3px 0 6px;color:#53617a;font-size:12px;font-weight:700}
+.account-name-input{
+  display:block;width:100%;height:46px;padding:0 12px;border:1px solid #ced8e8;border-radius:11px;
+  background:#fff!important;background-color:#fff!important;color:#111b30!important;
+  -webkit-text-fill-color:#111b30!important;color-scheme:only light!important;forced-color-adjust:none;
+  font-size:15px;outline:none;opacity:1;
+}
+.account-name-input:focus{border-color:#3976eb;box-shadow:0 0 0 2px #3976eb20}
+.account-name-input::placeholder{color:#9aa5b7!important;-webkit-text-fill-color:#9aa5b7!important;opacity:1}
+.account-create-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.account-create-actions button{height:46px;border:0;border-radius:12px;font-size:14px;font-weight:700}
+.account-cancel-button{background:#e3eaf6!important;color:#345071!important}
+.account-confirm-button{background:#2468ee!important;color:#fff!important}
+#accountCreateView[hidden]{display:none!important}
+.account-loading{
+  position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:#2468ee!important;color:#fff!important;text-align:center;
+}
+.account-loading.show{display:flex;animation:fade .16s ease both}
+.account-loading-spinner{width:38px;height:38px;border-width:3px}
+.account-loading-text{font-size:15px;font-weight:600;color:#fff}
+@media(max-height:720px){.account-switcher{top:4px}.account-panel{max-height:92svh}}
+@media(prefers-color-scheme:dark){
+  .account-switcher{background:#fff!important;color:#2164e8!important}
+  .account-panel{background:#f5f7fc!important;color:#101522!important}
+  .account-item{background:#fff!important;color:#16233a!important}
+  .account-item.active{background:#f0f5ff!important}
+  .account-name-input{background:#fff!important;color:#111b30!important;-webkit-text-fill-color:#111b30!important}
+}
+/* Keep the new account UI light in Android WebView as well. */
+.account-panel,.account-item,.account-name-input{color-scheme:only light!important;forced-color-adjust:none}
+.account-layer{background:#071d4d80!important}
+.account-panel{background:#f5f7fc!important;color:#101522!important}
+.account-panel-title{color:#101522!important}
+.account-item{background:#fff!important;color:#16233a!important}
+.account-item.active{background:#f0f5ff!important}
+.account-name-input{background:#fff!important;background-color:#fff!important;color:#111b30!important;-webkit-text-fill-color:#111b30!important}
+.account-switcher{background:#fff!important;background-color:#fff!important;color:#2164e8!important}
+.account-loading{background:#2468ee!important;color:#fff!important}
+
+
+/* Main screen visual refresh only — document/card screens remain unchanged. */
+#startScreen{
+  isolation:isolate;
+  overflow:hidden;
+  border-radius:0;
+}
+#startScreen::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:-28px -12px -16px;
+  background:
+    radial-gradient(ellipse at 17% 19%,rgba(186,220,255,.23) 0,rgba(186,220,255,0) 35%),
+    radial-gradient(ellipse at 84% 77%,rgba(120,183,255,.26) 0,rgba(120,183,255,0) 39%),
+    linear-gradient(145deg,#174fc9 0%,#2468ee 52%,#2e75e9 100%);
+  background-size:auto,auto,150% 150%;
+  background-position:0 0,100% 100%,0% 50%;
+  animation:startBackdropDrift 20s ease-in-out infinite alternate;
+}
+#startScreen::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:0;
+  opacity:.44;
+  background-image:
+    repeating-linear-gradient(135deg,rgba(255,255,255,.026) 0 1px,transparent 1px 23px),
+    radial-gradient(circle at 83% 25%,transparent 0 76px,rgba(255,255,255,.085) 77px 78px,transparent 79px 116px,rgba(255,255,255,.055) 117px 118px,transparent 119px);
+}
+@keyframes startBackdropDrift{
+  from{background-position:0 0,100% 100%,0% 50%}
+  to{background-position:8% 7%,92% 93%,100% 50%}
+}
+#startScreen>.start-actions{
+  position:relative;
+  z-index:2;
+  gap:14px;
+}
+#startScreen .enter-button{
+  position:relative;
+  overflow:hidden;
+  width:min(100%,320px);
+  max-width:320px;
+  height:66px;
+  border:1px solid rgba(255,255,255,.96)!important;
+  border-radius:20px;
+  background:linear-gradient(180deg,#ffffff 0%,#edf4ff 100%)!important;
+  background-color:#fff!important;
+  color:#205bd3!important;
+  font-size:21px;
+  font-weight:700;
+  letter-spacing:.015em;
+  box-shadow:0 12px 28px rgba(8,39,111,.24),inset 0 1px 0 rgba(255,255,255,.95);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+#startScreen .enter-button::after{
+  content:"›";
+  position:absolute;
+  right:21px;
+  top:50%;
+  transform:translateY(-54%);
+  color:#7b9de2;
+  font-size:29px;
+  font-weight:400;
+  line-height:1;
+}
+#startScreen .enter-button:active{
+  transform:scale(.975);
+  box-shadow:0 5px 14px rgba(8,39,111,.2),inset 0 1px 0 rgba(255,255,255,.95);
+}
+#startScreen .start-settings{
+  min-width:196px;
+  height:50px;
+  padding:0 21px;
+  border:1px solid rgba(255,255,255,.92)!important;
+  border-radius:16px;
+  background:linear-gradient(180deg,#ffffff 0%,#f2f6ff 100%)!important;
+  background-color:#fff!important;
+  color:#245ecb!important;
+  box-shadow:0 7px 18px rgba(8,39,111,.17),inset 0 1px 0 rgba(255,255,255,.95);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+#startScreen .start-settings:active{
+  transform:scale(.975);
+  box-shadow:0 3px 10px rgba(8,39,111,.16);
+}
+#startScreen .start-settings svg{width:19px;height:19px}
+#startScreen .account-switcher{
+  z-index:5;
+  height:48px;
+  border:1px solid rgba(255,255,255,.96)!important;
+  border-radius:16px;
+  background:linear-gradient(180deg,#ffffff 0%,#eff5ff 100%)!important;
+  background-color:#fff!important;
+  color:#245ecb!important;
+  box-shadow:0 7px 20px rgba(8,39,111,.18),inset 0 1px 0 rgba(255,255,255,.95);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+#startScreen .account-switcher:active{
+  transform:translateX(-50%) scale(.975);
+  box-shadow:0 3px 10px rgba(8,39,111,.16);
+}
+@media(max-height:720px){
+  #startScreen .account-switcher{top:4px}
+  #startScreen .enter-button{height:62px}
+}
+@media(prefers-reduced-motion:reduce){
+  #startScreen::before{animation:none!important}
+  #startScreen .enter-button,#startScreen .start-settings,#startScreen .account-switcher{transition:none!important}
+}
+
+</style>
+</head>
+<body>
+<div class="splash" id="splash"><div class="spinner"></div></div>
+<main id="app">
+  <section class="screen active" id="startScreen">
+    <button class="account-switcher" id="accountSwitcher" type="button" aria-label="Відкрити меню акаунтів" aria-haspopup="dialog">
+      <svg class="account-switcher-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.2 20c.5-3.7 3-5.6 6.8-5.6s6.3 1.9 6.8 5.6"/></svg>
+      <span class="account-switcher-label" id="accountSwitcherLabel">Account</span>
+      <svg class="account-switcher-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="start-actions">
+      <button class="enter-button" id="enterButton">Зайти</button>
+      <button class="settings-button start-settings" id="openSettings" aria-label="Налаштування" title="Налаштування">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.14 12.94a7.49 7.49 0 0 0 .05-.94 7.49 7.49 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.43h-3.84a.5.5 0 0 0-.5.43l-.36 2.54a7.28 7.28 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.63 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.49 7.49 0 0 0-.05.94c0 .32.02.63.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54a.5.5 0 0 0 .5.43h3.84a.5.5 0 0 0 .5-.43l.36-2.54a7.28 7.28 0 0 0 1.63-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64z"/><circle cx="12" cy="12" r="3"/></svg>
+        Налаштування
+      </button>
+    </div>
+  </section>
+
+  <section class="screen" id="documentScreen">
+    <header class="doc-head">
+      <button class="back-button" id="backButton" aria-label="Назад"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5 9 16l11 11M9 16h21"/></svg></button>
+      <h1 class="doc-title">Дія ID</h1>
+      <p class="doc-number">№<span id="numberText">НЕВІДОМО</span></p>
+    </header>
+
+    <div class="flip-scene">
+      <div class="id-card" id="idCard">
+        <article class="face front">
+          <div class="school-name" id="frontSchool">НЕВІДОМО</div>
+          <div class="front-main">
+            <div class="portrait" id="frontPortrait">
+              <svg class="avatar-svg" viewBox="0 0 300 410" aria-hidden="true">
+                <rect width="300" height="410" fill="#2168ed"/>
+                <path d="M150 62c-46-45-105-3-105 64 0 33 11 48 2 71-10 27 13 51 36 55 15 35 48 53 67 53s52-18 67-53c23-4 46-28 36-55-9-23 2-38 2-71 0-67-59-109-105-64Z" fill="#a9c5f6"/>
+                <path d="M78 410c8-74 33-111 72-111s64 37 72 111" fill="#a9c5f6"/>
+                <path d="M92 154l47 8m24-8c17-12 33-12 49-2" stroke="#2168ed" stroke-width="8" stroke-linecap="round" fill="none"/>
+                <path d="M101 188c0 22 11 32 24 32s24-10 24-32m20 0c0 22 11 32 24 32s24-10 24-32" stroke="#2168ed" stroke-width="7" stroke-linecap="round" fill="none"/>
+                <path d="M118 247l65 4" stroke="#2168ed" stroke-width="7" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="side-data">
+              <p class="side-label">Клас</p><p class="side-value unknown" id="frontClass">НЕВІДОМО</p>
+              <p class="side-label">Дата<br>народження</p><p class="side-value unknown" id="frontBirth">НЕВІДОМО</p>
+            </div>
+          </div>
+          <div class="ticker"><span>ДОКУМЕНТ Є • ОФІЦІЙНИЙ МАКЕТ • Є ДОКУМЕНТОМ&nbsp;&nbsp;&nbsp; • &nbsp;&nbsp;&nbsp;ДОКУМЕНТ • ОФІЦІЙНИЙ МАКЕТ • Є ДОКУМЕНТОМ</span></div>
+          <div class="front-name" id="frontName">НЕВІДОМО</div>
+          <button class="info-button" id="flipInfo" aria-label="Інформація">i</button>
+        </article>
+
+        <article class="face back" aria-label="Зворотна сторона макета">
+          <div class="back-photo-full" id="backPhotoFull" aria-label="Фото на всю картку">
+            <svg class="avatar-svg" viewBox="0 0 300 410" aria-hidden="true">
+              <rect width="300" height="410" fill="#2168ed"/>
+              <path d="M150 62c-46-45-105-3-105 64 0 33 11 48 2 71-10 27 13 51 36 55 15 35 48 53 67 53s52-18 67-53c23-4 46-28 36-55-9-23 2-38 2-71 0-67-59-109-105-64Z" fill="#a9c5f6"/>
+              <path d="M78 410c8-74 33-111 72-111s64 37 72 111" fill="#a9c5f6"/>
+              <path d="M92 154l47 8m24-8c17-12 33-12 49-2" stroke="#2168ed" stroke-width="8" stroke-linecap="round" fill="none"/>
+              <path d="M101 188c0 22 11 32 24 32s24-10 24-32m20 0c0 22 11 32 24 32s24-10 24-32" stroke="#2168ed" stroke-width="7" stroke-linecap="round" fill="none"/>
+              <path d="M118 247l65 4" stroke="#2168ed" stroke-width="7" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <section class="back-details" aria-label="Довідкова інформація макета">
+            <p class="back-details-caption">ОФЦ Макет</p>
+            <div class="back-detail-row">
+              <span class="back-detail-label">Населений пункт</span>
+              <p class="back-detail-value unknown" id="backCity">НЕВІДОМО</p>
+            </div>
+            <div class="back-detail-row">
+              <span class="back-detail-label">Адреса</span>
+              <p class="back-detail-value address unknown" id="backAddress">НЕВІДОМО</p>
+            </div>
+          </section>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="sheet-wrap" id="settingsLayer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <section class="sheet">
+    <div class="sheet-head"><h2 class="sheet-title" id="settingsTitle">Налаштування</h2><button class="sheet-close" id="closeSettings" aria-label="Закрити">×</button></div>
+    <form id="settingsForm">
+      <div class="fields">
+        <div class="field"><label for="firstName">Ім’я</label><input id="firstName" maxlength="40" placeholder="Введіть ім’я" autocomplete="given-name" autocapitalize="words" spellcheck="false"></div>
+        <div class="field"><label for="lastName">Прізвище</label><input id="lastName" maxlength="50" placeholder="Введіть прізвище" autocomplete="family-name" autocapitalize="words" spellcheck="false"></div>
+        <div class="field full"><label for="middleName">По батькові</label><input id="middleName" maxlength="50" placeholder="Введіть по батькові" autocomplete="additional-name" autocapitalize="words" spellcheck="false"></div>
+        <div class="field"><label for="birthDate">Дата народження</label><input id="birthDate" type="date" autocomplete="bday" max=""></div>
+        <div class="field"><label for="validDate">Дійсний до</label><input id="validDate" type="date" min=""></div>
+        <div class="field"><label for="className">Клас</label><input id="className" maxlength="25" placeholder="НЕВІДОМО"></div>
+        <div class="field full"><label for="school">Заголовок</label><input id="school" maxlength="110" placeholder="НЕВІДОМО"></div>
+        <div class="field full"><label for="city">Населений пункт</label><input id="city" maxlength="130" placeholder="НЕВІДОМО"></div>
+        <div class="field full"><label for="address">Адреса</label><input id="address" maxlength="130" placeholder="НЕВІДОМО"></div>
+        <div class="photo-row"><div class="photo-preview" id="photoPreview">Д</div><div><div class="photo-label">Фото</div><div class="photo-help">Додати своє зображення</div></div><button class="photo-choose" type="button" id="choosePhoto">Обрати</button><input id="photoInput" type="file" accept="image/*"></div>
+      </div>
+      <p class="settings-note">Це неофіційний візуальний макет, а не документ і не сервіс Дії. Не використовуй його для підтвердження особи.</p>
+      <div class="sheet-actions"><button type="button" class="clear-button" id="clearProfile">Очистити</button><button type="submit" class="save-button">Зберегти</button></div>
+    </form>
+  </section>
+</div>
+<div class="account-layer" id="accountsLayer" role="dialog" aria-modal="true" aria-labelledby="accountsTitle">
+  <section class="account-panel">
+    <div id="accountListView">
+      <div class="account-panel-head">
+        <div>
+          <h2 class="account-panel-title" id="accountsTitle">Акаунти</h2>
+          <p class="account-panel-subtitle">Перемикайся між окремими картками</p>
+        </div>
+        <button class="account-panel-close" id="closeAccounts" type="button" aria-label="Закрити">×</button>
+      </div>
+      <div class="account-limit"><span>Максимум 10 акаунтів</span><strong id="accountsCount">1 з 10</strong></div>
+      <div class="account-list" id="accountList"></div>
+      <button class="create-account-button" id="createAccountButton" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Створити новий акаунт</span>
+      </button>
+      <p class="account-footnote">Акаунт №1 є головним. Його назву змінити не можна. Основний акаунт не можна видалити.</p>
+    </div>
+    <div id="accountCreateView" hidden>
+      <div class="account-panel-head">
+        <div>
+          <h2 class="account-panel-title" id="createAccountTitle">Назви акаунт</h2>
+          <p class="account-panel-subtitle">Ця назва відображатиметься лише в меню акаунтів</p>
+        </div>
+      </div>
+      <form id="createAccountForm">
+        <label class="account-name-label" for="newAccountName">Назва акаунта</label>
+        <input class="account-name-input" id="newAccountName" type="text" maxlength="32" placeholder="Наприклад, Другий профіль" autocomplete="off" autocapitalize="sentences" required>
+        <div class="account-create-actions">
+          <button class="account-cancel-button" id="cancelCreateAccount" type="button">Скасувати</button>
+          <button class="account-confirm-button" type="submit">OK</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+<div class="account-loading" id="accountLoading" aria-live="polite" aria-label="Перехід між акаунтами">
+  <div class="spinner account-loading-spinner"></div>
+  <div class="account-loading-text">Перехід до акаунта…</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(()=>{
+'use strict';
+const KEY='diia-id-layout-v2';
+const ACCOUNTS_KEY='diia-id-accounts-v1';
+const MAX_ACCOUNTS=10;
+const defaults={firstName:'',middleName:'',lastName:'',birthDate:'',validDate:'',className:'',school:'',city:'',address:'',photo:''};
+let data={...defaults},photoDraft='',toastTimer,accountTransitioning=false;
+let accountState={activeId:'main',accounts:[]};
+const $=id=>document.getElementById(id);
+const start=$('startScreen'),doc=$('documentScreen'),card=$('idCard'),layer=$('settingsLayer');
+const accountsLayer=$('accountsLayer'),accountLoading=$('accountLoading');
+const unknown='НЕВІДОМО';
+const todayLocal=()=>{const d=new Date();const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`};
+$('birthDate').max=todayLocal();$('validDate').min=todayLocal();
+const val=v=>(v&&String(v).trim())?String(v).trim():unknown;
+const fullName=()=>[data.firstName,data.lastName,data.middleName].filter(Boolean).join('\n')||unknown;
+const date=v=>{if(!v)return unknown;const [y,m,d]=v.split('-');return y&&m&&d?`${d}.${m}.${y}`:unknown};
+const freshProfile=()=>({...defaults});
+function cleanProfile(source){
+ const result=freshProfile();
+ if(source&&typeof source==='object'){
+  for(const key of Object.keys(defaults)){
+   const value=source[key];
+   if(typeof value==='string')result[key]=value;
+  }
+ }
+ return result;
+}
+function makeAccountId(){return 'account-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
+function normaliseAccountStore(saved){
+ if(!saved||typeof saved!=='object'||!Array.isArray(saved.accounts)||saved.accounts.length<1)return null;
+ const raw=saved.accounts.slice(0,MAX_ACCOUNTS);
+ const accounts=[{id:'main',name:'Основний акаунт',data:cleanProfile(raw[0]&&raw[0].data)}];
+ const used=new Set(['main']);
+ for(let i=1;i<raw.length;i++){
+  const item=raw[i]&&typeof raw[i]==='object'?raw[i]:{};
+  let id=typeof item.id==='string'&&item.id&&!used.has(item.id)?item.id:makeAccountId();
+  while(used.has(id))id=makeAccountId();
+  used.add(id);
+  const name=typeof item.name==='string'&&item.name.trim()?item.name.trim().slice(0,32):`Акаунт ${i+1}`;
+  accounts.push({id,name,data:cleanProfile(item.data)});
+ }
+ const requested=typeof saved.activeId==='string'?saved.activeId:'main';
+ const activeId=accounts.some(item=>item.id===requested)?requested:'main';
+ return {version:1,activeId,accounts};
+}
+function loadAccounts(){
+ let migrated=false;
+ try{
+  const raw=localStorage.getItem(ACCOUNTS_KEY);
+  if(raw){
+   const parsed=normaliseAccountStore(JSON.parse(raw));
+   if(parsed)accountState=parsed;
+   else migrated=true;
+  }else migrated=true;
+ }catch(e){migrated=true}
+ if(migrated){
+  let legacy=freshProfile();
+  try{
+   const old=JSON.parse(localStorage.getItem(KEY)||'null');
+   if(old&&typeof old==='object')legacy=cleanProfile(old);
+  }catch(e){}
+  accountState={version:1,activeId:'main',accounts:[{id:'main',name:'Основний акаунт',data:legacy}]};
+  try{
+   localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accountState));
+   localStorage.removeItem(KEY);
+  }catch(e){/* Keep the legacy profile in memory if storage is unavailable. */}
+ }
+ const active=accountState.accounts.find(item=>item.id===accountState.activeId)||accountState.accounts[0];
+ accountState.activeId=active.id;
+ data=cleanProfile(active.data);
+}
+function persistAccounts(){
+ const active=accountState.accounts.find(item=>item.id===accountState.activeId);
+ if(!active){toast('Не вдалося зберегти акаунт.');return false}
+ active.data=cleanProfile(data);
+ try{
+  localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accountState));
+  return true;
+ }catch(e){toast('Не вдалося зберегти дані. Можливо, недостатньо місця для фото.');return false}
+}
+function setText(id,v){const e=$(id);e.textContent=val(v);e.classList.toggle('unknown',!v||!String(v).trim())}
+function setPhoto(el){el.innerHTML='';if(data.photo){const im=new Image();im.src=data.photo;im.alt='Фото';el.appendChild(im)}else{el.innerHTML=`<svg class="avatar-svg" viewBox="0 0 300 410" aria-hidden="true"><rect width="300" height="410" fill="#2168ed"/><path d="M150 62c-46-45-105-3-105 64 0 33 11 48 2 71-10 27 13 51 36 55 15 35 48 53 67 53s52-18 67-53c23-4 46-28 36-55-9-23 2-38 2-71 0-67-59-109-105-64Z" fill="#a9c5f6"/><path d="M78 410c8-74 33-111 72-111s64 37 72 111" fill="#a9c5f6"/><path d="M92 154l47 8m24-8c17-12 33-12 49-2" stroke="#2168ed" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M101 188c0 22 11 32 24 32s24-10 24-32m20 0c0 22 11 32 24 32s24-10 24-32" stroke="#2168ed" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M118 247l65 4" stroke="#2168ed" stroke-width="7" stroke-linecap="round"/></svg>`}}
+function render(){
+ const name=fullName();
+ setText('numberText','');$('numberText').textContent=unknown;
+ setText('frontSchool',data.school);setText('frontClass',data.className);setText('frontBirth',date(data.birthDate));setText('frontName',name);
+ setPhoto($('frontPortrait'));setPhoto($('backPhotoFull'));
+ setText('backCity',data.city);setText('backAddress',data.address);
+ $('photoPreview').innerHTML='';if(data.photo){const im=new Image();im.src=data.photo;im.alt='Фото';$('photoPreview').appendChild(im)}else $('photoPreview').textContent='Д';
+}
+function show(which){start.classList.toggle('active',which==='start');doc.classList.toggle('active',which==='doc');card.classList.remove('flipped');window.scrollTo({top:0,behavior:'smooth'})}
+function toast(msg){const e=$('toast');e.textContent=msg;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2200)}
+function activeAccount(){return accountState.accounts.find(item=>item.id===accountState.activeId)||accountState.accounts[0]}
+function renderAccountSwitcher(){
+ const active=activeAccount();
+ $('accountSwitcherLabel').textContent=active&&active.id!=='main'?active.name:'Account';
+ $('accountSwitcher').setAttribute('aria-label',active&&active.id!=='main'?`Акаунт ${active.name}. Відкрити меню акаунтів`:'Account. Відкрити меню акаунтів');
+}
+function renderAccountList(){
+ const list=$('accountList');list.textContent='';
+ accountState.accounts.forEach((account,index)=>{
+  const isActive=account.id===accountState.activeId;
+  const row=document.createElement('div');row.className='account-row';
+  const button=document.createElement('button');button.type='button';button.className='account-item'+(isActive?' active':'');
+  const copy=document.createElement('span');copy.className='account-item-copy';
+  const name=document.createElement('span');name.className='account-item-name';name.textContent=index===0?'Основний акаунт':account.name;
+  const meta=document.createElement('span');meta.className='account-item-meta';meta.textContent=index===0?'Акаунт №1 · головний акаунт':`Акаунт №${index+1}`;
+  const status=document.createElement('span');status.className='account-item-status';status.textContent=isActive?'Активний':'›';
+  copy.append(name,meta);button.append(copy,status);
+  button.addEventListener('click',()=>selectAccount(account.id));row.appendChild(button);
+  if(index>0){
+   const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.className='delete-account-button';
+   deleteButton.setAttribute('aria-label',`Видалити акаунт ${account.name}`);deleteButton.title='Видалити акаунт';
+   deleteButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>';
+   deleteButton.addEventListener('click',()=>deleteAccount(account.id));row.appendChild(deleteButton);
+  }
+  list.appendChild(row);
+ });
+ $('accountsCount').textContent=`${accountState.accounts.length} з ${MAX_ACCOUNTS}`;
+ const createButton=$('createAccountButton');
+ createButton.disabled=accountState.accounts.length>=MAX_ACCOUNTS;
+ createButton.querySelector('span').textContent=accountState.accounts.length>=MAX_ACCOUNTS?'Досягнуто ліміту акаунтів':'Створити новий акаунт';
+}
+function openAccounts(){
+ if(accountTransitioning)return;
+ renderAccountList();$('accountListView').hidden=false;$('accountCreateView').hidden=true;
+ accountsLayer.classList.add('open');document.body.style.overflow='hidden';
+}
+function closeAccounts(){accountsLayer.classList.remove('open');document.body.style.overflow=''}
+function openCreateAccount(){
+ if(accountState.accounts.length>=MAX_ACCOUNTS){toast('Можна створити максимум 10 акаунтів.');return}
+ $('accountListView').hidden=true;$('accountCreateView').hidden=false;$('newAccountName').value='';
+ setTimeout(()=>$('newAccountName').focus(),80);
+}
+function cancelCreateAccount(){$('accountCreateView').hidden=true;$('accountListView').hidden=false}
+function beginAccountTransition(){
+ accountTransitioning=true;accountLoading.classList.add('show');document.body.style.overflow='hidden';
+ const duration=1100+Math.floor(Math.random()*900);
+ setTimeout(()=>{
+  render();renderAccountSwitcher();show('start');accountLoading.classList.remove('show');document.body.style.overflow='';accountTransitioning=false;
+ },duration);
+}
+function selectAccount(id){
+ if(accountTransitioning)return;
+ const target=accountState.accounts.find(item=>item.id===id);
+ if(!target)return;
+ if(id===accountState.activeId){closeAccounts();return}
+ const previousId=accountState.activeId,previousData=cleanProfile(data);
+ if(!persistAccounts())return;
+ accountState.activeId=id;data=cleanProfile(target.data);
+ if(!persistAccounts()){
+  accountState.activeId=previousId;data=previousData;return;
+ }
+ closeAccounts();beginAccountTransition();
+}
+function createAccount(name){
+ if(accountTransitioning)return;
+ const cleanName=name.trim().slice(0,32);
+ if(!cleanName){toast('Введи назву акаунта.');return}
+ if(accountState.accounts.length>=MAX_ACCOUNTS){toast('Можна створити максимум 10 акаунтів.');return}
+ if(accountState.accounts.some(item=>item.name.toLocaleLowerCase()===cleanName.toLocaleLowerCase())){toast('Акаунт із такою назвою вже існує.');return}
+ const previousId=accountState.activeId,previousData=cleanProfile(data);
+ if(!persistAccounts())return;
+ const account={id:makeAccountId(),name:cleanName,data:freshProfile()};
+ accountState.accounts.push(account);accountState.activeId=account.id;data=freshProfile();
+ if(!persistAccounts()){
+  accountState.accounts=accountState.accounts.filter(item=>item.id!==account.id);
+  accountState.activeId=previousId;data=previousData;persistAccounts();renderAccountList();return;
+ }
+ $('newAccountName').blur();closeAccounts();beginAccountTransition();
+}
+function deleteAccount(id){
+ if(accountTransitioning)return;
+ const index=accountState.accounts.findIndex(item=>item.id===id);
+ if(index<=0){toast('Основний акаунт не можна видалити.');return}
+ const target=accountState.accounts[index];
+ if(!window.confirm(`Видалити акаунт «${target.name}»?\nУсі дані цього акаунта буде видалено.`))return;
+ if(!persistAccounts())return;
+ const previousAccounts=accountState.accounts.slice();
+ const previousId=accountState.activeId,previousData=cleanProfile(data);
+ const deletingActive=previousId===id;
+ accountState.accounts=accountState.accounts.filter(item=>item.id!==id);
+ if(deletingActive){
+  const fallback=accountState.accounts[0];
+  accountState.activeId=fallback.id;data=cleanProfile(fallback.data);
+ }
+ if(!persistAccounts()){
+  accountState.accounts=previousAccounts;accountState.activeId=previousId;data=previousData;
+  renderAccountList();return;
+ }
+ if(deletingActive){closeAccounts();beginAccountTransition()}
+ else{renderAccountList();toast('Акаунт видалено')}
+}
+function openSettings(){
+ for(const k of Object.keys(defaults)){if(k==='photo')continue;$(k).value=data[k]||''}
+ photoDraft=data.photo||'';render();layer.classList.add('open');document.body.style.overflow='hidden';
+}
+function closeSettings(){layer.classList.remove('open');document.body.style.overflow=''}
+function flip(){card.classList.toggle('flipped')}
+$('enterButton').addEventListener('click',()=>{render();show('doc')});
+$('backButton').addEventListener('click',()=>show('start'));
+card.addEventListener('click',flip);
+$('accountSwitcher').addEventListener('click',openAccounts);
+$('closeAccounts').addEventListener('click',closeAccounts);
+$('createAccountButton').addEventListener('click',openCreateAccount);
+$('cancelCreateAccount').addEventListener('click',cancelCreateAccount);
+$('createAccountForm').addEventListener('submit',e=>{e.preventDefault();createAccount($('newAccountName').value)});
+accountsLayer.addEventListener('click',e=>{if(e.target===accountsLayer)closeAccounts()});
+$('openSettings').addEventListener('click',openSettings);$('closeSettings').addEventListener('click',closeSettings);
+layer.addEventListener('click',e=>{if(e.target===layer)closeSettings()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&accountsLayer.classList.contains('open')){
+  if(!$('accountCreateView').hidden)cancelCreateAccount();else closeAccounts();
+ }
+ if(e.key==='Escape'&&layer.classList.contains('open'))closeSettings();
+});
+$('choosePhoto').addEventListener('click',()=>$('photoInput').click());
+$('photoInput').addEventListener('change',e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('Обери зображення');return}
+ const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=420;c.height=560;const x=c.getContext('2d');const scale=Math.max(420/im.width,560/im.height);const w=im.width*scale,h=im.height*scale;x.drawImage(im,(420-w)/2,(560-h)/2,w,h);photoDraft=c.toDataURL('image/jpeg',.78);$('photoPreview').innerHTML='';const p=new Image();p.src=photoDraft;$('photoPreview').appendChild(p)};im.src=reader.result};reader.readAsDataURL(file)
+});
+$('settingsForm').addEventListener('submit',e=>{
+ e.preventDefault();for(const k of Object.keys(defaults)){if(k!=='photo')data[k]=$(k).value.trim()}data.photo=photoDraft;
+ if(persistAccounts()){render();closeSettings();toast('Збережено')}
+});
+$('clearProfile').addEventListener('click',()=>{data=freshProfile();photoDraft='';$('settingsForm').reset();render();toast('Усі поля очищено')});
+loadAccounts();render();renderAccountSwitcher();setTimeout(()=>$('splash').classList.add('hidden'),650);
+})();
+</script>
+</body>
+</html>
